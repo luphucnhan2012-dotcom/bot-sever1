@@ -65,7 +65,11 @@ async function sendVipThankYou(member, role) {
   }
 
   const embed = buildVipEmbed(member, role);
-  await channel.send({ embeds: [embed] });
+  await channel.send({
+    content: `<@${member.id}>`,
+    embeds: [embed],
+    allowedMentions: { users: [member.id] },
+  });
   return true;
 }
 
