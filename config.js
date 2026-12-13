@@ -1,8 +1,19 @@
 module.exports = {
-  // ID phòng Voice bot sẽ tự động vào ngồi 24/7 khi online
+  // ===================== KÊNH & PHÒNG =====================
+  // Phòng Voice bot tự vào ngồi 24/7
   voiceChannelId: '1581407420108906688',
+  // Kênh nhận nhật ký (log) hoạt động của bot
+  logChannelId: '1581753361064009858',
+  // Kênh chào mừng thành viên mới (để trống '' = tắt)
+  welcomeChannelId: '',
+  welcomeMessage: 'Chào mừng {user} đã gia nhập **{server}**! Bạn là thành viên thứ **{count}** 🎉',
 
-  // Kiểm duyệt tin nhắn (từ cấm nằm trong badwords.js)
+  // ===================== WHITELIST =====================
+  // Những người được tin tưởng: không bị anti-nuke xử lý (chủ server luôn được tin tưởng sẵn).
+  // Có thể thêm bằng lệnh /whitelist them (chỉ chủ server dùng được).
+  whitelistUserIds: [],
+
+  // ===================== LỌC TỪ CẤM =====================
   moderation: {
     enabled: true,
     // Các kênh được phép chửi thoải mái (room chat war)
@@ -11,6 +22,8 @@ module.exports = {
     ignoreAdmins: true,
     // Thông báo của bot tự xóa sau bao nhiêu ms (0 = không xóa)
     noticeDeleteAfterMs: 15_000,
+    // Cứ bao nhiêu ngày không vi phạm thì được trừ 1 lần vi phạm
+    decayDays: 7,
     // Hình phạt theo số lần vi phạm (lần 4 trở đi dùng mức cuối)
     punishments: [
       { timeoutMs: 0, label: 'nhắc nhở' },
@@ -20,6 +33,76 @@ module.exports = {
     ],
   },
 
+  // ===================== CHỐNG SPAM =====================
+  antiSpam: {
+    enabled: true,
+    ignoreAdmins: true,
+    // Các kênh không áp dụng chống spam (để trống = áp dụng mọi kênh)
+    exemptChannelIds: [],
+    // Gửi quá 5 tin trong 5 giây -> mute
+    maxMessages: 5,
+    intervalMs: 5_000,
+    // Gửi cùng 1 nội dung 3 lần trong 30 giây -> mute
+    maxDuplicates: 3,
+    duplicateIntervalMs: 30_000,
+    // Tag từ 5 người/role trở lên trong 1 tin -> mute
+    maxMentions: 5,
+    // Tag @everyone / @here khi không có quyền -> mute
+    blockEveryone: true,
+    // Chặn link mời server khác (link mời của chính server này vẫn được phép)
+    blockInvites: true,
+    // Chặn link lừa đảo (free nitro, steam giả...)
+    blockScamLinks: true,
+    // Thời gian mute khi spam / tag hàng loạt
+    spamTimeoutMs: 10 * 60 * 1000,
+    // Thời gian mute khi gửi link lừa đảo (thường là acc bị hack)
+    scamTimeoutMs: 24 * 60 * 60 * 1000,
+  },
+
+  // ===================== CHỐNG RAID (tràn acc vào server) =====================
+  antiRaid: {
+    enabled: true,
+    // 8 người vào trong 10 giây -> bật chế độ chống raid
+    joinThreshold: 8,
+    joinIntervalMs: 10_000,
+    // Chế độ chống raid kéo dài bao lâu (trong thời gian này ai vào cũng bị kick)
+    raidModeDurationMs: 10 * 60 * 1000,
+    // Acc tạo chưa đủ số ngày này sẽ bị kick (0 = tắt)
+    minAccountAgeDays: 3,
+  },
+
+  // ===================== ANTI-NUKE (chống phá server) =====================
+  antiNuke: {
+    enabled: true,
+    // Cách xử lý kẻ phá: 'strip' = gỡ hết role + mute 1 ngày | 'ban' = ban luôn
+    // (Bot phá server luôn bị ban)
+    punishment: 'strip',
+    // Giới hạn hành động trong 60 giây. Đạt tới con số này -> xử lý ngay
+    windowMs: 60_000,
+    limits: {
+      channelDelete: 2,
+      channelCreate: 4,
+      channelUpdate: 6,
+      roleDelete: 2,
+      roleCreate: 4,
+      memberBan: 3,
+      memberKick: 3,
+      webhookCreate: 2,
+      emojiDelete: 3,
+    },
+    // Tự khôi phục kênh/role bị xóa và gỡ ban cho người bị ban oan
+    restoreDeleted: true,
+    // Người không có trong whitelist add bot vào server -> kick bot + xử lý người add
+    blockBotAdd: true,
+    // Người không có trong whitelist cấp quyền nguy hiểm cho role -> hoàn tác
+    blockDangerousPermissions: true,
+    // Người không có trong whitelist đổi tên server -> đổi lại
+    protectServerName: true,
+    // Xóa webhook do người không có trong whitelist tạo
+    deleteUnauthorizedWebhooks: true,
+  },
+
+  // ===================== THÔNG BÁO VIP =====================
   // Tên hiển thị trên Embed
   brandName: '⚔️ STEEL WARRIOR',
   thankYouTitle: 'Cảm Ơn Thượng Đế !!!',
@@ -34,7 +117,7 @@ module.exports = {
   gifUrl:
     'https://media.discordapp.net/attachments/1555829743394361374/1581393175074054344/pay-day.gif?ex=6b1ef2a9&is=6b1da129&hm=bdd34d2f595019bdfa99a958df3dff078eec31ae156b129c2ef31c355f947bc1',
 
-  // Danh sách Role VIP 1 -> VIP 10
+  // Danh sách Role VIP 1 -> VIP 10 (thứ tự từ thấp đến cao)
   vipRoles: [
     { name: 'VIP 1', id: '1581398666315304960' },
     { name: 'VIP 2', id: '1581398903931142224' },
