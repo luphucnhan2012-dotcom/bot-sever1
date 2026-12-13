@@ -17,6 +17,7 @@ const {
   entersState,
 } = require('@discordjs/voice');
 const config = require('./config');
+const badWords = require('./badwords');
 
 const { DISCORD_TOKEN, CLIENT_ID, CHANNEL_ID } = process.env;
 
@@ -32,9 +33,100 @@ const client = new Client({
     GatewayIntentBits.Guilds,
     GatewayIntentBits.GuildMembers,
     GatewayIntentBits.GuildVoiceStates,
+    GatewayIntentBits.GuildMessages,
+    GatewayIntentBits.MessageContent,
   ],
   partials: [Partials.GuildMember],
 });
+
+// ===================== KIỂM DUYỆT TIN NHẮN =====================
+function normalizeText(text) {
+  return text.normalize('NFC').toLowerCase();
+}
+
+function escapeRegex(str) {
+  return str.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+}
+
+const badWordPatterns = [...new Set(badWords.map((w) => normalizeText(w.trim())).filter(Boolean))]
+  .sort((a, b) => b.length - a.length)
+  .map((w) => escapeRegex(w).replace(/\s+/g, '\\s+'));
+
+// So khớp nguyên từ: trước/sau từ cấm không được là chữ cái hoặc số
+const badWordRegex = new RegExp(
+  `(?<![\\p{L}\\p{N}])(?:${badWordPatterns.join('|')})(?![\\p{L}\\p{N}])`,
+  'iu'
+);
+
+// Đếm số lần vi phạm theo từng thành viên (reset khi bot khởi động lại)
+const violationCounts = new Map();
+
+async function handleModeration(message) {
+  const mod = config.moderation;
+  if (!mod || !mod.enabled) return;
+  if (!message.inGuild() || message.author?.bot || message.system) return;
+
+  const exempt = mod.exemptChannelIds || [];
+  if (
+    exempt.includes(message.channelId) ||
+    (message.channel.isThread() && exempt.includes(message.channel.parentId))
+  ) {
+    return;
+  }
+
+  const content = normalizeText(message.content || '');
+  if (!content || !badWordRegex.test(content)) return;
+
+  const member =
+    message.member ?? (await message.guild.members.fetch(message.author.id).catch(() => null));
+  if (!member) return;
+  if (mod.ignoreAdmins && member.permissions.has(PermissionFlagsBits.Administrator)) return;
+
+  await message.delete().catch((err) => console.error('Không xóa được tin nhắn:', err.message));
+
+  const key = `${message.guildId}:${member.id}`;
+  const count = (violationCounts.get(key) || 0) + 1;
+  violationCounts.set(key, count);
+
+  const step = mod.punishments[Math.min(count, mod.punishments.length) - 1];
+  let notice;
+
+  if (step.timeoutMs > 0) {
+    try {
+      await member.timeout(step.timeoutMs, `Dùng từ ngữ cấm - vi phạm lần ${count}`);
+      notice = `🔇 <@${member.id}> vi phạm lần **${count}**: tin nhắn đã bị xóa và bị **mute ${step.label}** vì dùng từ ngữ cấm.`;
+    } catch (err) {
+      console.error('Không mute được thành viên:', err.message);
+      notice = `⚠️ <@${member.id}> vi phạm lần **${count}**: tin nhắn đã bị xóa (bot không đủ quyền để mute).`;
+    }
+  } else {
+    notice = `⚠️ <@${member.id}> vui lòng không dùng từ ngữ thô tục! Tin nhắn đã bị xóa. Lần sau sẽ bị **mute**.`;
+  }
+
+  console.log(`[Kiểm duyệt] ${member.user.tag} vi phạm lần ${count} tại #${message.channel.name}`);
+
+  const sent = await message.channel
+    .send({ content: notice, allowedMentions: { users: [member.id] } })
+    .catch(() => null);
+  if (sent && mod.noticeDeleteAfterMs > 0) {
+    setTimeout(() => sent.delete().catch(() => {}), mod.noticeDeleteAfterMs);
+  }
+}
+
+client.on(Events.MessageCreate, (message) => {
+  handleModeration(message).catch((err) => console.error('Lỗi kiểm duyệt:', err));
+});
+
+client.on(Events.MessageUpdate, async (oldMessage, newMessage) => {
+  try {
+    const msg = newMessage.partial ? await newMessage.fetch() : newMessage;
+    if (oldMessage.content === msg.content) return;
+    await handleModeration(msg);
+  } catch (err) {
+    console.error('Lỗi kiểm duyệt (sửa tin nhắn):', err);
+  }
+});
+// ===============================================================
 
 /**
  * Tạo Embed cảm ơn giống mẫu khi thành viên nhận được role VIP.

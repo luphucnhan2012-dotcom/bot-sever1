@@ -2,6 +2,24 @@ module.exports = {
   // ID phòng Voice bot sẽ tự động vào ngồi 24/7 khi online
   voiceChannelId: '1581407420108906688',
 
+  // Kiểm duyệt tin nhắn (từ cấm nằm trong badwords.js)
+  moderation: {
+    enabled: true,
+    // Các kênh được phép chửi thoải mái (room chat war)
+    exemptChannelIds: ['1581405757990113465'],
+    // Bỏ qua người có quyền Administrator
+    ignoreAdmins: true,
+    // Thông báo của bot tự xóa sau bao nhiêu ms (0 = không xóa)
+    noticeDeleteAfterMs: 15_000,
+    // Hình phạt theo số lần vi phạm (lần 4 trở đi dùng mức cuối)
+    punishments: [
+      { timeoutMs: 0, label: 'nhắc nhở' },
+      { timeoutMs: 60 * 1000, label: '1 phút' },
+      { timeoutMs: 60 * 60 * 1000, label: '1 tiếng' },
+      { timeoutMs: 24 * 60 * 60 * 1000, label: '24 giờ' },
+    ],
+  },
+
   // Tên hiển thị trên Embed
   brandName: '⚔️ STEEL WARRIOR',
   thankYouTitle: 'Cảm Ơn Thượng Đế !!!',
