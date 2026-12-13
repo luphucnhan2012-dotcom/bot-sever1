@@ -1,0 +1,13 @@
+{
+  "name": "steel-warrior-vip-bot",
+  "version": "1.0.0",
+  "description": "Discord bot gửi thông báo Embed cảm ơn khi thành viên được cấp role VIP 1 - VIP 10",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "discord.js": "^14.16.3",
+    "dotenv": "^16.4.5"
+  }
+}
