@@ -130,4 +130,57 @@ module.exports = {
     { name: 'VIP 9', id: '1581399716724482088' },
     { name: 'VIP 10', id: '1581399776551895060' },
   ],
+
+  // ===================== ĐẶC QUYỀN ĐẠI GIA (VIP 5 -> VIP 10) =====================
+  vipPerks: {
+    enabled: true,
+    // Bậc VIP tối thiểu được tạo Role riêng & Lời chào xuất hiện (5 = từ VIP 5 trở lên)
+    minVipTier: 5,
+    // Cooldown giữa 2 lần phát lời chào xuất hiện (30 phút để tránh làm phiền kênh)
+    greetingCooldownMs: 30 * 60 * 1000,
+    // Tự động thả icon vương miện dưới tin nhắn của VIP cao (từ VIP 8 trở lên, có cooldown 3 phút)
+    autoReactMinTier: 8,
+    autoReactEmoji: '👑',
+    autoReactCooldownMs: 3 * 60 * 1000,
+  },
+
+  // ===================== CHỐNG GIẢ MẠO CHỦ SERVER & ADMIN =====================
+  antiImpersonation: {
+    enabled: true,
+    renameTo: '⚠️ Nghi Vấn Giả Mạo',
+    // Độ dài tên tối thiểu để so khớp chống nhái (tránh bắt nhầm tên quá ngắn 1-2 ký tự)
+    minNameLength: 3,
+  },
+
+  // ===================== NHIỆT KẾ HÓNG BIẾN (ROOM CHAT WAR) =====================
+  warThermometer: {
+    enabled: true,
+    warChannelId: '1581405757990113465',
+    // Kênh sảnh nhận thông báo hóng biến (có thể đặt trực tiếp bằng lệnh /nhietke kenh:#kênh)
+    announceChannelId: '',
+    // Đo trong khung 60 giây:
+    windowMs: 60_000,
+    // >= 15 tin nhắn từ >= 2 người trong 60s -> Báo động ĐANG CĂNG
+    hotMessages: 15,
+    // >= 30 tin nhắn từ >= 2 người trong 60s -> Báo động ĐẠI CHIẾN BÙNG NỔ
+    volcanoMessages: 30,
+    minParticipants: 2,
+    // Thời gian nghỉ giữa 2 lần hú cả server (15 phút)
+    cooldownMs: 15 * 60 * 1000,
+  },
+
+  // ===================== BẦU CHỌN ƯU TIÊN PHIẾU VIP =====================
+  pollWeights: {
+    normal: 1, // Dân thường
+    vip1_4: 2, // VIP 1 -> VIP 4
+    vip5_7: 3, // VIP 5 -> VIP 7
+    vip8_10: 5, // VIP 8 -> VIP 10 & Chủ server
+  },
+
+  // ===================== AI QUẢN GIA HỔ BÁO =====================
+  aiButler: {
+    enabled: true,
+    model: 'gemini-2.5-flash',
+    cooldownMs: 4_000,
+  },
 };

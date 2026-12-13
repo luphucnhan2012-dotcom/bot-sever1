@@ -9,6 +9,12 @@ const protection = require('./protection');
 const antinuke = require('./antinuke');
 const vip = require('./vip');
 const voice = require('./voice');
+const activity = require('./activity');
+const polls = require('./polls');
+const vipPerks = require('./vipPerks');
+const impersonation = require('./impersonation');
+const butler = require('./butler');
+const thermometer = require('./thermometer');
 const commands = require('./commands');
 
 const { DISCORD_TOKEN, CLIENT_ID, CHANNEL_ID } = process.env;
@@ -52,12 +58,18 @@ client.once(Events.ClientReady, async (readyClient) => {
     try {
       await guild.members.fetch();
       console.log(`Đã đồng bộ danh sách thành viên cho server: ${guild.name}`);
+      // Quét chống giả mạo Admin ngay khi khởi động
+      for (const m of guild.members.cache.values()) {
+        await impersonation.checkMember(m);
+      }
     } catch (err) {
       console.error(`Không thể fetch thành viên của ${guild.name}:`, err.message);
     }
   }
 
   const totalWords = moderation.rebuild();
+  activity.initVoiceTracking(readyClient);
+  polls.restoreActivePolls(readyClient);
   await voice.join();
 
   try {
@@ -68,12 +80,12 @@ client.once(Events.ClientReady, async (readyClient) => {
 
   await logger.log(
     'success',
-    '✅ Bot đã khởi động',
+    '✅ Bot v3.0 đã khởi động hoàn tất',
     [
       `**Bot:** ${readyClient.user.tag}`,
       `**Từ cấm đang áp dụng:** ${totalWords}`,
-      `**Lưu dữ liệu:** ${storage.getMode() === 'mongo' ? 'MongoDB (vĩnh viễn)' : 'File (mất khi khởi động lại)'}`,
-      '*Nếu thấy thông báo này xuất hiện bất ngờ nghĩa là bot vừa bị khởi động lại.*',
+      `**AI Quản Gia:** ${process.env.GEMINI_API_KEY ? 'Gemini AI + Não Nội Bộ' : 'Não Quản Gia Nội Bộ'}`,
+      `**Lưu dữ liệu:** ${storage.getMode() === 'mongo' ? 'MongoDB (vĩnh viễn)' : 'File data.json'}`,
     ].join('\n')
   );
 });
@@ -82,8 +94,17 @@ client.once(Events.ClientReady, async (readyClient) => {
 client.on(
   Events.MessageCreate,
   safe('MessageCreate', async (message) => {
+    if (message.member) {
+      await impersonation.checkMember(message.member);
+    }
     if (await protection.handleMessage(message)) return;
-    await moderation.handleMessage(message);
+    if (await moderation.handleMessage(message)) return;
+
+    // Tin nhắn hợp lệ -> ghi nhận hoạt động, đặc quyền VIP, nhiệt kế room war & AI Quản Gia
+    activity.onMessage(message);
+    await vipPerks.onMessage(message);
+    await thermometer.onMessage(message);
+    await butler.handleMessage(message);
   })
 );
 
@@ -102,20 +123,35 @@ client.on(
   Events.GuildMemberAdd,
   safe('GuildMemberAdd', async (member) => {
     if (await protection.handleJoin(member)) return;
+    await impersonation.checkMember(member);
     await vip.sendWelcome(member);
   })
 );
 
-client.on(Events.GuildMemberUpdate, safe('GuildMemberUpdate', vip.handleMemberUpdate));
+client.on(
+  Events.GuildMemberUpdate,
+  safe('GuildMemberUpdate', async (oldMember, newMember) => {
+    await impersonation.checkMember(newMember);
+    await vip.handleMemberUpdate(oldMember, newMember);
+    await vipPerks.onMemberUpdate(oldMember, newMember);
+  })
+);
 
 // ===================== ANTI-NUKE =====================
 client.on(Events.ChannelDelete, (channel) => antinuke.onChannelDelete(channel));
 client.on(Events.GuildRoleDelete, (role) => antinuke.onRoleDelete(role));
 client.on(Events.GuildAuditLogEntryCreate, safe('AuditLog', antinuke.handleAuditLog));
 
-// ===================== LỆNH & VOICE =====================
+// ===================== LỆNH, NÚT BẤM, MODAL & VOICE =====================
 client.on(Events.InteractionCreate, safe('InteractionCreate', commands.handleInteraction));
-client.on(Events.VoiceStateUpdate, (oldState, newState) => voice.onVoiceStateUpdate(oldState, newState));
+client.on(
+  Events.VoiceStateUpdate,
+  safe('VoiceStateUpdate', async (oldState, newState) => {
+    voice.onVoiceStateUpdate(oldState, newState);
+    activity.onVoiceStateUpdate(oldState, newState);
+    await vipPerks.onVoiceJoin(oldState, newState);
+  })
+);
 
 // ===================== THEO DÕI KẾT NỐI / LỖI =====================
 client.on(Events.ShardDisconnect, (event) => {
@@ -139,7 +175,7 @@ process.on('uncaughtException', (err) => {
 
 async function shutdown(signal) {
   console.log(`Nhận tín hiệu ${signal}, đang lưu dữ liệu và tắt bot...`);
-  await logger.log('warn', '⏹️ Bot đang tắt', `Render/hosting yêu cầu tắt bot (${signal}). Bot sẽ tự bật lại nếu đang deploy.`);
+  await logger.log('warn', '⏹️ Bot đang tắt', `Render/hosting yêu cầu tắt bot (${signal}).`);
   await storage.saveNow().catch(() => {});
   client.destroy();
   process.exit(0);
@@ -159,7 +195,7 @@ if (port) {
   http
     .createServer((req, res) => {
       res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
-      res.end(client.isReady() ? 'STEEL WARRIOR Bot is running!' : 'STEEL WARRIOR Bot is starting...');
+      res.end(client.isReady() ? 'STEEL WARRIOR Bot v3.0 is running!' : 'STEEL WARRIOR Bot is starting...');
     })
     .listen(port, () => {
       console.log(`Health-check server đang lắng nghe ở port ${port}`);

@@ -1,38 +1,27 @@
-# ⚔️ STEEL WARRIOR - Bot Quản Lý & Bảo Vệ Server Toàn Diện (v2.0)
+# ⚔️ STEEL WARRIOR - Bot Quản Lý, Đặc Quyền Đại Gia & Bảo Vệ Toàn Diện (v3.0)
 
-## Tính năng chính
-1. **Thông báo VIP & Thăng hạng (`vip.js`)**:
-   - Tự động gửi Embed cảm ơn + tag thông báo khi cấp role **VIP 1 → VIP 10**.
-   - Tự nhận diện khi thành viên **thăng hạng VIP** (ví dụ VIP 3 ➜ VIP 5).
-   - Bảng vinh danh `/topvip` và chào mừng thành viên mới (tùy chọn trong `config.js`).
-2. **Tự động ngồi phòng Voice 24/7 (`voice.js`)**:
-   - Tự vào phòng Voice `1581407420108906688`, tự kết nối lại nếu rớt mạng.
-3. **Nhật ký hoạt động (`logger.js`)**:
-   - Ghi toàn bộ log (cấp VIP, xóa tin, mute, chống spam, anti-nuke, bot khởi động/tắt/lỗi) vào kênh `1581753361064009858`.
-4. **Lọc từ cấm & Thang phạt tăng dần (`moderation.js`, `badwords.js`)**:
-   - Chặn hơn 630 từ/cụm từ cấm ở mọi kênh (trừ room chat war `1581405757990113465`), bắt cả khi sửa tin nhắn.
-   - Lần 1: Xóa + nhắc nhở | Lần 2: Mute 1 phút | Lần 3: Mute 1 tiếng | Lần 4+: Mute 24 giờ.
-   - Tự động giảm 1 lần vi phạm sau mỗi 7 ngày không tái phạm.
-5. **Chống Spam, Link Lừa Đảo & Chống Raid (`protection.js`)**:
-   - Chặn spam tin nhắn nhanh, spam lặp nội dung, tag `@everyone/@here` trái phép, tag hàng loạt (≥ 5 người).
-   - Chặn link mời Discord server khác (link của chính server vẫn cho phép) và link scam (free nitro, steam giả...).
-   - Tự động bật chế độ **Chống Raid** khi có ≥ 8 người tràn vào trong 10 giây + chặn tài khoản mới tạo dưới 3 ngày.
-6. **Anti-Nuke Mức Cao Nhất (`antinuke.js`)**:
-   - Theo dõi Audit Log thời gian thực: xóa kênh, tạo kênh, xóa role, tạo role, ban/kick hàng loạt, prune, tạo webhook lạ, tự ý add bot lạ, cấp quyền nguy hiểm (`Administrator`, `ManageGuild`, `ManageRoles`, `ManageChannels`, `BanMembers`...), đổi tên server.
-   - Tự động gỡ toàn bộ role + mute (hoặc ban) kẻ phá hoại, ban bot lạ, xóa webhook lạ.
-   - **Tự động khôi phục lại kênh & role vừa bị xóa** (kèm phân quyền và trả lại role cho thành viên) và gỡ ban cho người bị ban oan.
-
-## Danh sách lệnh Slash Commands
-- `/topvip` — Xem bảng vinh danh VIP của server.
-- `/test-vip` — Gửi thử thông báo VIP.
-- `/canhcao xem @member` | `/canhcao reset @member` — Xem hoặc xóa số lần vi phạm.
-- `/tucam them` | `/tucam xoa` | `/tucam kiemtra` | `/tucam danhsach` — Thêm/bớt/kiểm tra từ cấm ngay trên Discord.
-- `/whitelist them` | `/whitelist xoa` | `/whitelist danhsach` — Quản lý người được tin tưởng (chỉ **Chủ server** mới thêm/xóa được).
-- `/lockdown bat` | `/lockdown tat` — Khóa / mở chat toàn bộ server khi khẩn cấp.
-- `/raidmode bat` | `/raidmode tat` — Bật / tắt chế độ chống raid thủ công.
-- `/trangthai` — Xem thời gian chạy, độ trễ, chế độ lưu dữ liệu và trạng thái bảo vệ.
-
-## Quyền bắt buộc cho Bot để Anti-Nuke hoạt động mạnh nhất
-1. Cấp quyền **Administrator (Quản trị viên)** cho role của bot (để đọc Audit Log, gỡ role kẻ phá, khôi phục kênh/role, xóa webhook, mute/ban).
-2. **QUAN TRỌNG NHẤT:** Trong **Cài đặt Máy chủ → Vai trò (Roles)**, kéo **role của bot lên vị trí CAO NHẤT** (trên cả role Admin khác). Trong Discord, bot chỉ xử lý được những người có role nằm **dưới** role của bot!
-3. Nếu muốn lưu dữ liệu vĩnh viễn qua các lần Render khởi động lại, thêm biến môi trường `MONGODB_URI` trên Render (nếu chưa có thì bot vẫn tự chạy bình thường bằng file `data.json`).
+## Toàn bộ tính năng của Bot
+1. **🪪 Thẻ Căn Cước Chiến Binh (`/hoso`, `/profile`)**:
+   - Tự động tính điểm hoạt động Chat & giờ đàm đạo Voice, thăng quân hàm từ **Tân Binh ➜ Chiến Thần Bất Bại**.
+   - Hiển thị Thân phận (Chủ server / Thượng Đế VIP / Chiến Binh), Danh hiệu riêng, Khẩu hiệu xuất hiện, Hồ sơ kỷ luật và Thứ hạng toàn server.
+2. **📢 Bảng Thông Báo Chuyên Nghiệp dưới tên Bot (`/thongbao`)**:
+   - Mở biểu mẫu nhập liệu nhiều dòng ngay trên Discord (Tiêu đề, Nội dung, Link Ảnh/GIF, Mã màu Hex) + tùy chọn tag `@everyone`, `@here` hoặc Role.
+3. **👑 Đặc Quyền "Đại Gia" cho VIP cao (`VIP 5 → VIP 10` — `/dacquyen`)**:
+   - `/dacquyen role`: Tự tạo và đổi Tên + Màu Role độc quyền của riêng mình (bot tự kéo lên trên VIP 10 để nổi màu tên).
+   - `/dacquyen loichao`: Cài khẩu hiệu giá lâm khi bước vào phòng Voice đông người hoặc xuất hiện trên kênh chat.
+   - Tự động thả biểu tượng `👑` tôn vinh dưới tin nhắn của Đại Gia VIP 8–10.
+4. **🗳️ Bầu Chọn Có Thanh Phần Trăm & Ưu Tiên Phiếu VIP (`/binhchon`)**:
+   - Thanh tiến trình `████████░░░░` nhảy trực tiếp khi bấm nút.
+   - Hệ số **Phiếu Đại Gia**: Dân thường `x1` • VIP 1–4 `x2` • VIP 5–7 `x3` • VIP 8–10 & Chủ Server `x5`.
+5. **🎭 Chống Giả Mạo Chủ Server & Admin (`impersonation.js`)**:
+   - Phát hiện kẻ nhái tên Chủ Server / Admin / Whitelist (kể cả trò bỏ dấu, chèn chấm/gạch, đổi số `0->o`, `1->i`, `4->a`...) → tự ép đổi biệt danh thành `⚠️ Nghi Vấn Giả Mạo` và báo động đỏ kèm ping Chủ server ở kênh Log.
+6. **🧠 AI "Quản Gia Hổ Báo" Biết Nhìn Mặt Đặt Tên (tag `@bot`, reply bot hoặc `/hoi`)**:
+   - Gặp Chủ Server & Đại Gia VIP cao: Cung kính một dạ hai vâng gọi *"Lão Đại"*, *"Thượng Đế"*.
+   - Gặp Dân Thường chưa nạp VIP: Đóng vai Quản Gia Hổ Báo cà khịa cực mặn (đặc biệt gắt khi ở Room Chat War) nhưng vẫn giải đáp thông minh!
+   - Hoạt động ngay lập tức với **Não Quản Gia Nội Bộ**, và nếu thêm biến `GEMINI_API_KEY` (miễn phí tại Google AI Studio) trên Render thì tự động kích hoạt **Gemini 2.5 Flash AI**.
+7. **🌡️ "Nhiệt Kế Hóng Biến" Room Chat War (`/nhietke`)**:
+   - Tự động đo tốc độ tin nhắn ở Room Chat War `1581405757990113465`. Khi tốc độ vọt lên mức 🔥 Nóng (≥15 tin/phút) hoặc 🌋 Đại Chiến (≥30 tin/phút) từ ≥2 người, bot tự phát loa sang kênh sảnh chung kèm nút bấm lao thẳng vào hóng biến!
+8. **Hệ thống cốt lõi**:
+   - Thông báo & Thăng hạng **VIP 1 → VIP 10** + `/topvip`.
+   - Ngồi canh phòng Voice 24/7 (`1581407420108906688`).
+   - Lọc 634 từ cấm (4 mức phạt + tự giảm sau 7 ngày), Chống Spam/Scam/Link mời, Chống Raid, **Anti-Nuke tự khôi phục kênh & role**, Kênh Log (`1581753361064009858`).
