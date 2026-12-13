@@ -11,6 +11,11 @@ const {
   Routes,
   SlashCommandBuilder,
 } = require('discord.js');
+const {
+  joinVoiceChannel,
+  VoiceConnectionStatus,
+  entersState,
+} = require('@discordjs/voice');
 const config = require('./config');
 
 const { DISCORD_TOKEN, CLIENT_ID, CHANNEL_ID } = process.env;
@@ -23,7 +28,11 @@ if (!DISCORD_TOKEN || !CLIENT_ID || !CHANNEL_ID) {
 const vipRoleIds = new Set(config.vipRoles.map((r) => r.id));
 
 const client = new Client({
-  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers],
+  intents: [
+    GatewayIntentBits.Guilds,
+    GatewayIntentBits.GuildMembers,
+    GatewayIntentBits.GuildVoiceStates,
+  ],
   partials: [Partials.GuildMember],
 });
 
@@ -101,6 +110,57 @@ async function registerCommands() {
   console.log('Đã đăng ký lệnh /test-vip.');
 }
 
+let rejoiningVoice = false;
+
+/**
+ * Tự động cho bot vào ngồi ở phòng Voice cấu hình để theo dõi trạng thái online.
+ */
+async function joinConfiguredVoiceRoom() {
+  const voiceChannelId = process.env.VOICE_CHANNEL_ID || config.voiceChannelId;
+  if (!voiceChannelId) return;
+
+  try {
+    const channel = await client.channels.fetch(voiceChannelId).catch(() => null);
+    if (!channel || !channel.isVoiceBased()) {
+      console.error(`Không tìm thấy phòng Voice với ID: ${voiceChannelId}`);
+      return;
+    }
+
+    const connection = joinVoiceChannel({
+      channelId: channel.id,
+      guildId: channel.guild.id,
+      adapterCreator: channel.guild.voiceAdapterCreator,
+      selfMute: true,
+      selfDeaf: true,
+    });
+
+    connection.on(VoiceConnectionStatus.Disconnected, async () => {
+      try {
+        await Promise.race([
+          entersState(connection, VoiceConnectionStatus.Signalling, 5_000),
+          entersState(connection, VoiceConnectionStatus.Connecting, 5_000),
+        ]);
+      } catch {
+        connection.destroy();
+        scheduleVoiceRejoin();
+      }
+    });
+
+    console.log(`Bot đã vào phòng Voice: ${channel.name} (${channel.id})`);
+  } catch (err) {
+    console.error('Lỗi khi vào phòng Voice:', err);
+  }
+}
+
+function scheduleVoiceRejoin() {
+  if (rejoiningVoice) return;
+  rejoiningVoice = true;
+  setTimeout(async () => {
+    rejoiningVoice = false;
+    await joinConfiguredVoiceRoom();
+  }, 5_000);
+}
+
 client.once(Events.ClientReady, async (readyClient) => {
   console.log(`Bot đã online với tên: ${readyClient.user.tag}`);
 
@@ -114,10 +174,23 @@ client.once(Events.ClientReady, async (readyClient) => {
     }
   }
 
+  await joinConfiguredVoiceRoom();
+
   try {
     await registerCommands();
   } catch (err) {
     console.error('Lỗi đăng ký slash command:', err);
+  }
+});
+
+client.on(Events.VoiceStateUpdate, (oldState, newState) => {
+  if (newState.member?.id !== client.user?.id) return;
+  const voiceChannelId = process.env.VOICE_CHANNEL_ID || config.voiceChannelId;
+  if (!voiceChannelId) return;
+
+  // Nếu bot bị kick/rớt khỏi phòng voice, tự động vào lại sau 5 giây
+  if (oldState.channelId && !newState.channelId) {
+    scheduleVoiceRejoin();
   }
 });
 

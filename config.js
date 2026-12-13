@@ -1,4 +1,7 @@
 module.exports = {
+  // ID phòng Voice bot sẽ tự động vào ngồi 24/7 khi online
+  voiceChannelId: '1581407420108906688',
+
   // Tên hiển thị trên Embed
   brandName: '⚔️ STEEL WARRIOR',
   thankYouTitle: 'Cảm Ơn Thượng Đế !!!',
